@@ -312,9 +312,29 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "POST" && url.pathname === "/logout") {
-      if (!validToken(url.searchParams.get("token"))) return json(res, 401, { error: "Token inválido." });
-      await sock?.logout().catch(() => {});
-      res.writeHead(303, { Location: `/?token=${encodeURIComponent(url.searchParams.get("token"))}` });
+      const queryToken = url.searchParams.get("token");
+      const viaBearer = validToken(bearer(req));
+      if (!viaBearer && !validToken(queryToken)) return json(res, 401, { error: "Token inválido." });
+      const old = sock;
+      sock = null;
+      await old?.logout().catch(() => {});
+      try {
+        old?.end(undefined);
+      } catch {
+        // já estava fechada
+      }
+      await pendingSave;
+      await discardSession();
+      qr = null;
+      me = null;
+      lastDisconnect = null;
+      loggedOutStreak = 0;
+      status = "iniciando";
+      scheduleReconnect(500);
+      if (viaBearer || (req.headers.accept || "").includes("application/json")) {
+        return json(res, 200, { ok: true });
+      }
+      res.writeHead(303, { Location: `/?token=${encodeURIComponent(queryToken || "")}` });
       return res.end();
     }
 

@@ -73,6 +73,24 @@ export async function sendWhatsappText(to: string, text: string): Promise<{ ok: 
   }
 }
 
+export async function disconnectWhatsapp(): Promise<{ ok: true } | { ok: false; error: string }> {
+  const cfg = serviceConfig();
+  if (!cfg) return { ok: false, error: "Serviço de WhatsApp não configurado na Vercel." };
+  try {
+    const res = await fetch(`${cfg.url}/logout?token=${encodeURIComponent(cfg.token)}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${cfg.token}`, Accept: "application/json" },
+      redirect: "manual",
+      signal: AbortSignal.timeout(15000),
+    });
+    if (res.ok || res.status === 303) return { ok: true };
+    const data = await res.json().catch(() => ({}));
+    return { ok: false, error: data.error ?? `O serviço respondeu ${res.status}.` };
+  } catch {
+    return { ok: false, error: "Não foi possível falar com o serviço de WhatsApp." };
+  }
+}
+
 function formatAddress(address: Record<string, unknown>) {
   const a = address as Record<string, string | undefined>;
   if (!a.street) return null;

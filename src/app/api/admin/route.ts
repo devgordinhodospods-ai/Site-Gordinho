@@ -19,6 +19,7 @@ import { listHeavyImages, optimizeImages } from "@/lib/imageOptimizer";
 import {
   customerConfirmationHeader,
   customerConfirmationText,
+  disconnectWhatsapp,
   getWhatsappStatus,
   newOrderAlertText,
   sendNewOrderAlert,
@@ -815,6 +816,12 @@ export async function POST(req: Request) {
         if (!whatsappAlertConfigured()) return NextResponse.json({ configured: false });
         const result = await getWhatsappStatus();
         return NextResponse.json({ configured: true, qrUrl: whatsappQrPageUrl(), ...result });
+      }
+
+      case "disconnectWhatsapp": {
+        const result = await disconnectWhatsapp();
+        if (!result.ok) return NextResponse.json({ error: result.error }, { status: 502 });
+        return NextResponse.json({ ok: true });
       }
 
       case "sendTestWhatsapp": {
