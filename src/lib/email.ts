@@ -184,7 +184,7 @@ function itemsTable(order: Order, items: OrderItem[]) {
 function freightNote(order: Order) {
   return `<p style="margin:0 0 18px;background:#1f1706;border:1px solid #854d0e;border-radius:12px;padding:11px 13px;color:#fcd34d;font-size:13px;">
     ${order.shipping_fee_cents > 0 ? `<strong>Frete estimado: ${centsToBRL(order.shipping_fee_cents)}</strong><br/>` : ""}
-    🛵 O frete é pago em dinheiro ou Pix direto ao entregador na hora da entrega.
+    🛵 O frete é combinado pelo WhatsApp da loja e pago em dinheiro ou Pix direto ao entregador na hora da entrega.
   </p>`;
 }
 

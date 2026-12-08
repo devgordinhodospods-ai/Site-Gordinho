@@ -123,11 +123,13 @@ export function newOrderAlertText(order: Order, items: OrderItem[], opts: { manu
     address ? `*Endereço:* ${address}` : null,
     opts.manual
       ? "*Pagamento:* confirmado manualmente no painel ✅"
-      : "*Pagamento:* Mercado Pago · Pix aprovado ✅",
+      : order.payment_provider === "infinitepay"
+        ? `*Pagamento:* InfinitePay · ${order.payment_status === "approved" ? "aprovado" : "confirmado"} ✅`
+        : "*Pagamento:* aprovado ✅",
     `*${opts.manual ? "Total do pedido" : "Total pago no site"}:* ${centsToBRL(order.total_cents)}`,
     order.shipping_fee_cents > 0
       ? `*Frete a cobrar do cliente na entrega:* ${centsToBRL(order.shipping_fee_cents)}`
-      : "*Frete:* combinar com o cliente na entrega",
+      : "*Frete:* combinar com o cliente pelo WhatsApp (pago na entrega)",
     "",
     "*Itens:*",
     ...items.map((i) => `• ${i.quantity}x ${i.product_name}${i.flavor_name ? ` (${i.flavor_name})` : ""}`),

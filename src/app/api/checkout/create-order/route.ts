@@ -3,7 +3,6 @@ import { z } from "zod";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { getSession } from "@/lib/auth";
 import { computeServiceFee } from "@/lib/money";
-import { estimateFreight } from "@/lib/geo";
 import { getSiteSettings } from "@/lib/settings";
 import { createPixPayment, describeMercadoPagoError } from "@/lib/mercadopago";
 import { createCheckoutLink, infinitepayConfigured } from "@/lib/infinitepay";
@@ -66,20 +65,6 @@ export async function POST(req: Request) {
 
   const settings = await getSiteSettings();
 
-  // Frete estimado pela distância (pago ao entregador, não entra no total).
-  // Calculado aqui no servidor pra não confiar no valor vindo do navegador.
-  const freight = await estimateFreight(address.zip, settings);
-  if (freight.status === "out_of_range") {
-    return NextResponse.json(
-      {
-        error: `Ainda não entregamos nesse endereço (${freight.km} km ${
-          freight.region ? `de ${freight.region}, a região mais perto` : "da loja"
-        }; atendemos até ${freight.maxKm} km).`,
-      },
-      { status: 400 }
-    );
-  }
-
   const { data: productsData } = await db
     .from("products")
     .select("id, price_cents")
@@ -103,10 +88,10 @@ export async function POST(req: Request) {
     p_user_id: session.user.id ?? null,
     p_shipping_address: address,
     p_shipping_zone_id: null,
-    p_shipping_fee_cents: freight.status === "ok" ? freight.feeCents : 0,
+    // Frete combinado pelo WhatsApp e pago ao entregador: não entra no pedido.
+    p_shipping_fee_cents: 0,
     p_service_fee_cents: serviceFeeCents,
-    p_shipping_breakdown:
-      freight.status === "ok" ? { km: freight.km, city: freight.city, region: freight.region } : null,
+    p_shipping_breakdown: null,
     p_items: items.map((i) => ({
       product_id: i.productId,
       quantity: i.quantity,

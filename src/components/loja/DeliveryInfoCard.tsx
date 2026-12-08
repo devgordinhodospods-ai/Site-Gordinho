@@ -1,7 +1,7 @@
 "use client";
 
 import { Bike, TriangleAlert } from "lucide-react";
-import { FreightEstimator } from "@/components/loja/FreightEstimator";
+import { FreightWhatsappButton } from "@/components/loja/FreightWhatsappButton";
 
 export function DeliveryInfoCard() {
   return (
@@ -13,15 +13,14 @@ export function DeliveryInfoCard() {
       <p className="mt-1 text-sm text-slate-600">Entrega por motoboy</p>
 
       <div className="mt-4">
-        <FreightEstimator />
+        <FreightWhatsappButton />
       </div>
 
       <div className="mt-4 flex gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-800">
         <TriangleAlert size={16} className="mt-0.5 shrink-0" />
         <p>
-          <span className="font-bold">IMPORTANTE:</span> o valor é uma{" "}
-          <span className="font-bold">estimativa aproximada</span>. O frete é pago{" "}
-          <span className="font-bold">direto ao entregador</span> na hora da entrega — no site você paga só os
+          <span className="font-bold">IMPORTANTE:</span> o valor do frete é <span className="font-bold">combinado pelo WhatsApp</span>{" "}
+          e pago <span className="font-bold">direto ao entregador</span> na hora da entrega — no site você paga só os
           produtos.
         </p>
       </div>

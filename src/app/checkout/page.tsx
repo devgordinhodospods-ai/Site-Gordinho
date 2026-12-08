@@ -14,7 +14,7 @@ import { CartRemovedNotice } from "@/components/loja/CartRemovedNotice";
 import { getRecaptchaToken } from "@/lib/recaptcha";
 import { AddressFields, EMPTY_ADDRESS_VALUES, type AddressValues } from "@/components/account/AddressFields";
 import type { UserAddress } from "@/lib/types";
-import type { FreightEstimate } from "@/lib/geo";
+import { FreightWhatsappButton } from "@/components/loja/FreightWhatsappButton";
 
 const NEW_ADDRESS = "new";
 
@@ -45,8 +45,6 @@ export default function CheckoutPage() {
   const [saveNewAddress, setSaveNewAddress] = useState(true);
   const [phone, setPhone] = useState("");
 
-  const [freight, setFreight] = useState<FreightEstimate | null>(null);
-  const [loadingFreight, setLoadingFreight] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -99,20 +97,7 @@ export default function CheckoutPage() {
     };
   }, [addresses, selectedAddressId, newAddress]);
 
-  // Estimativa de frete pelo CEP do endereço escolhido (pago ao entregador).
   const zipDigits = address.zip.replace(/\D/g, "");
-  useEffect(() => {
-    if (zipDigits.length !== 8) {
-      setFreight(null);
-      return;
-    }
-    setLoadingFreight(true);
-    fetch(`/api/frete/estimativa?cep=${zipDigits}`)
-      .then((res) => res.json())
-      .then((data) => setFreight(data.estimate ?? null))
-      .catch(() => setFreight(null))
-      .finally(() => setLoadingFreight(false));
-  }, [zipDigits]);
 
   const serviceFeeCents = Math.round((subtotal * serviceFee.percent) / 100) + serviceFee.fixed;
   // O frete é pago direto ao entregador — não entra no total do site.
@@ -147,11 +132,6 @@ export default function CheckoutPage() {
 
     if (phone.replace(/\D/g, "").length < 10) {
       setError("Informe um telefone/WhatsApp com DDD — o entregador usa ele pra falar com você.");
-      return;
-    }
-
-    if (freight?.status === "out_of_range") {
-      setError("Ainda não entregamos nesse endereço. Escolha outro endereço de entrega.");
       return;
     }
 
@@ -297,30 +277,21 @@ export default function CheckoutPage() {
             <StepTitle n={3} icon={Truck}>
               Entrega
             </StepTitle>
-            {freight?.status === "out_of_range" ? (
-              <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-                Ainda não entregamos em {freight.city}: fica a {freight.km} km{" "}
-                {freight.region ? `de ${freight.region}, a região mais perto,` : "da loja"} e atendemos até{" "}
-                {freight.maxKm} km. Escolha outro endereço de entrega.
+            <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-800">
+              <div className="flex justify-between text-amber-900">
+                <span>Frete (motoboy)</span>
+                <span>a combinar</span>
               </div>
-            ) : (
-              <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-800">
-                <div className="mb-1 flex justify-between text-amber-900">
-                  <span>Frete estimado (motoboy)</span>
-                  <span>
-                    {loadingFreight
-                      ? "calculando..."
-                      : freight?.status === "ok"
-                        ? centsToBRL(freight.feeCents)
-                        : zipDigits.length === 8
-                          ? "a combinar"
-                          : "informe o CEP acima"}
-                  </span>
-                </div>
-                O frete <strong>não é cobrado no site</strong>: ele é pago em dinheiro ou Pix{" "}
+              <p>
+                O frete <strong>não é cobrado no site</strong>: o valor é combinado pelo WhatsApp e pago{" "}
                 <strong>direto ao entregador</strong> na hora da entrega.
-              </div>
-            )}
+              </p>
+              {zipDigits.length === 8 ? (
+                <FreightWhatsappButton address={address} />
+              ) : (
+                <p className="text-xs">Preencha o endereço acima pra consultar o frete.</p>
+              )}
+            </div>
           </section>
         </div>
 
@@ -356,32 +327,17 @@ export default function CheckoutPage() {
             </div>
             <div className="flex justify-between text-slate-600">
               <span>Frete (pago ao entregador)</span>
-              <span className={freight?.status === "ok" ? "text-slate-700" : "text-slate-400"}>
-                {loadingFreight
-                  ? "calculando..."
-                  : freight?.status === "ok"
-                    ? centsToBRL(freight.feeCents)
-                    : freight?.status === "out_of_range"
-                      ? "fora da área"
-                      : zipDigits.length === 8
-                        ? "a combinar"
-                        : "informe o CEP"}
-              </span>
+              <span className="text-slate-400">a combinar</span>
             </div>
             <div className="flex justify-between border-t border-blue-50 pt-2 text-base text-slate-900">
               <span>Total a pagar agora</span>
               <span className="text-brand">{centsToBRL(total)}</span>
             </div>
           </div>
-          {freight?.status === "ok" && (
-            <p className="mt-2 text-xs text-slate-500">
-              + {centsToBRL(freight.feeCents)} de frete estimado, pago em dinheiro ou Pix direto ao entregador.
-            </p>
-          )}
 
           {error && <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
-          <button type="submit" className="btn-primary mt-5 w-full py-3" disabled={submitting || loadingAccount || freight?.status === "out_of_range"}>
+          <button type="submit" className="btn-primary mt-5 w-full py-3" disabled={submitting || loadingAccount}>
             {submitting ? (
               <Loader size={18} color="#fff" />
             ) : paymentMode === "whatsapp" ? (

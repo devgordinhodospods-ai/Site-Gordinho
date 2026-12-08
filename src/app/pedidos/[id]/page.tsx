@@ -8,6 +8,7 @@ import { centsToBRL } from "@/lib/money";
 import { LoaderPage } from "@/components/ui/Loader";
 import { PixPaymentPanel } from "@/components/loja/PixPaymentPanel";
 import { WhatsappOrderPanel } from "@/components/loja/WhatsappOrderPanel";
+import { FreightWhatsappButton } from "@/components/loja/FreightWhatsappButton";
 import { ConfirmDeliveryCard } from "@/components/loja/ConfirmDeliveryCard";
 import type { Order, OrderItem, OrderStatus } from "@/lib/types";
 import { orderCode } from "@/lib/orderCode";
@@ -238,7 +239,15 @@ function PedidoDetalheContent() {
               <span>{centsToBRL(order.shipping_fee_cents)}</span>
             </div>
           )}
-          <p className="text-xs">O frete é pago em dinheiro ou Pix direto ao entregador na hora da entrega.</p>
+          <p className="text-xs">
+            O frete é combinado pelo WhatsApp da loja e pago em dinheiro ou Pix direto ao entregador na hora da entrega.
+          </p>
+          {!cancelled && order.status !== "delivered" && address && (
+            <FreightWhatsappButton
+              className="mt-3"
+              address={order.shipping_address as Record<string, string | undefined>}
+            />
+          )}
         </div>
       </div>
     </div>

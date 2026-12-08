@@ -1,5 +1,7 @@
-import { FreightSettings } from "@/components/admin/FreightSettings";
+import { redirect } from "next/navigation";
 
-export default function AdminFretePage() {
-  return <FreightSettings />;
+// O frete agora é combinado pelo WhatsApp (botão "Consultar frete"): não há
+// mais estimativa pra configurar.
+export default function FretePage() {
+  redirect("/admin/configuracoes");
 }

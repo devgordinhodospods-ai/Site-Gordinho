@@ -8,7 +8,7 @@ import { useCartStore } from "@/store/cart";
 import { centsToBRL } from "@/lib/money";
 import { LoaderPage } from "@/components/ui/Loader";
 import { QuantityStepper } from "@/components/ui/QuantityStepper";
-import { FreightEstimator } from "@/components/loja/FreightEstimator";
+import { FreightWhatsappButton } from "@/components/loja/FreightWhatsappButton";
 import { CartRemovedNotice } from "@/components/loja/CartRemovedNotice";
 
 export default function CarrinhoPage() {
@@ -96,11 +96,11 @@ export default function CarrinhoPage() {
             <span className="text-lg text-slate-900">{centsToBRL(subtotal)}</span>
           </div>
           <div className="mt-4 border-t border-blue-50 pt-4">
-            <FreightEstimator label="Calcule o frete (motoboy):" />
+            <FreightWhatsappButton label="Consulte o frete (motoboy) pelo WhatsApp:" />
           </div>
           <p className="mt-3 text-xs text-slate-500">
-            A taxa de serviço é calculada no checkout. O frete é uma estimativa e é pago direto ao entregador na hora
-            da entrega, não no site.
+            A taxa de serviço é calculada no checkout. O frete é combinado pelo WhatsApp e pago direto ao entregador na
+            hora da entrega, não no site.
           </p>
           <Link href={loggedIn ? "/checkout" : "/login?callbackUrl=/checkout"} className="btn-primary mt-5 w-full">
             Finalizar compra
