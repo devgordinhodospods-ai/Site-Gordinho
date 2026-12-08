@@ -13,7 +13,7 @@ export function DeliveryInfoCard() {
       <p className="mt-1 text-sm text-slate-600">Entrega por motoboy</p>
 
       <div className="mt-4">
-        <FreightWhatsappButton />
+        <FreightWhatsappButton label="Consulte o valor do frete pro seu endereço:" />
       </div>
 
       <div className="mt-4 flex gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-800">

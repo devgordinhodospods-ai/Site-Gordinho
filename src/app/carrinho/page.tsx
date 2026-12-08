@@ -96,7 +96,7 @@ export default function CarrinhoPage() {
             <span className="text-lg text-slate-900">{centsToBRL(subtotal)}</span>
           </div>
           <div className="mt-4 border-t border-blue-50 pt-4">
-            <FreightWhatsappButton label="Consulte o frete (motoboy) pelo WhatsApp:" />
+            <FreightWhatsappButton label="Frete (motoboy): consulte o valor pelo WhatsApp." />
           </div>
           <p className="mt-3 text-xs text-slate-500">
             A taxa de serviço é calculada no checkout. O frete é combinado pelo WhatsApp e pago direto ao entregador na
