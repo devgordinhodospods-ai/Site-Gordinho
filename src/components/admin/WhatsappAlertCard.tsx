@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import QRCode from "qrcode";
-import { CheckCircle2, ExternalLink, MessageCircle, RefreshCw, Send, Smartphone } from "lucide-react";
+import { CheckCircle2, ExternalLink, LogOut, MessageCircle, RefreshCw, Send, Smartphone } from "lucide-react";
 import { adminApi } from "@/lib/adminApi";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { HelpTip } from "@/components/ui/HelpTip";
 import { Loader } from "@/components/ui/Loader";
 
@@ -32,8 +33,10 @@ export function WhatsappAlertCard({ number, onChange }: { number: string; onChan
   const [info, setInfo] = useState<WaStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [disconnecting, setDisconnecting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { confirm, dialog } = useConfirm();
 
   const [qrImage, setQrImage] = useState<string | null>(null);
   const [justConnected, setJustConnected] = useState(false);
@@ -96,6 +99,27 @@ export function WhatsappAlertCard({ number, onChange }: { number: string; onChan
     }
   }
 
+  async function disconnect() {
+    const ok = await confirm(
+      "O WhatsApp conectado vai parar de enviar os avisos de pedido até você ler o QR code de novo.",
+      { title: "Desconectar WhatsApp?", confirmLabel: "Desconectar" }
+    );
+    if (!ok) return;
+    setDisconnecting(true);
+    setMessage(null);
+    setError(null);
+    try {
+      await adminApi("disconnectWhatsapp");
+      setJustConnected(false);
+      setMessage("WhatsApp desconectado. Em instantes o novo QR code aparece aqui.");
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Não foi possível desconectar.");
+    } finally {
+      setDisconnecting(false);
+    }
+  }
+
   const statusInfo = info && info.configured && info.status ? STATUS_TEXT[info.status] : null;
 
   return (
@@ -136,13 +160,28 @@ export function WhatsappAlertCard({ number, onChange }: { number: string; onChan
             Railway, crie um volume em /data no serviço e coloque a variável AUTH_DIR=/data/auth.
           </p>
         )}
-        <div className="ml-auto flex gap-2">
+        <div className="ml-auto flex flex-wrap gap-2">
           {info?.configured && info.qrUrl && info.status !== "conectado" && !qrImage && (
             <a href={info.qrUrl} target="_blank" rel="noopener noreferrer" className="btn-primary px-3 py-2 text-sm">
               <ExternalLink size={14} /> Abrir QR code
             </a>
           )}
-          <button type="button" className="btn-secondary px-3 py-2 text-sm" onClick={() => refresh()} disabled={loading}>
+          {info?.configured && info.status === "conectado" && (
+            <button
+              type="button"
+              className="btn-danger px-3 py-2 text-sm"
+              onClick={disconnect}
+              disabled={loading || disconnecting}
+            >
+              {disconnecting ? <Loader size={14} /> : <LogOut size={14} />} Desconectar
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn-secondary px-3 py-2 text-sm"
+            onClick={() => refresh()}
+            disabled={loading || disconnecting}
+          >
             <RefreshCw size={14} /> Atualizar
           </button>
         </div>
@@ -208,6 +247,7 @@ export function WhatsappAlertCard({ number, onChange }: { number: string; onChan
         {message && <p className="mt-2 text-sm text-green-600">{message}</p>}
         {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
       </div>
+      {dialog}
     </div>
   );
 }
