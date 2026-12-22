@@ -14,6 +14,7 @@ import {
 } from "@/lib/orders";
 import { sendPixPendingEmail } from "@/lib/email";
 import { orderCode } from "@/lib/orderCode";
+import { checkCoupon } from "@/lib/coupons";
 import { verifyRecaptcha } from "@/lib/recaptchaServer";
 
 const schema = z.object({
@@ -38,6 +39,7 @@ const schema = z.object({
   customerPhone: z.string().refine((v) => v.replace(/\D/g, "").length >= 10, {
     message: "Informe um telefone/WhatsApp com DDD.",
   }),
+  couponCode: z.string().max(40).optional(),
 });
 
 export async function POST(req: Request) {
@@ -58,7 +60,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const { items, address, customerPhone } = parsed.data;
+  const { items, address, customerPhone, couponCode } = parsed.data;
   const db = getSupabaseAdmin();
 
   await releaseAbandonedOrders();
@@ -75,8 +77,18 @@ export async function POST(req: Request) {
   const priceById = new Map((productsData ?? []).map((p) => [p.id, p.price_cents]));
   const subtotalCents = items.reduce((sum, i) => sum + (priceById.get(i.productId) ?? 0) * i.quantity, 0);
 
+  // Cupom: conferido de novo aqui (não confia no desconto vindo do navegador).
+  let coupon: { code: string; discountCents: number } | null = null;
+  if (couponCode?.trim()) {
+    const check = await checkCoupon({ code: couponCode, subtotalCents, customerEmail: session.user.email });
+    if (!check.ok) return NextResponse.json({ error: check.error }, { status: 400 });
+    coupon = { code: check.coupon.code, discountCents: check.discountCents };
+  }
+  const discountCents = coupon?.discountCents ?? 0;
+
+  // A taxa de serviço é calculada sobre os produtos já com o desconto.
   const serviceFeeCents = computeServiceFee({
-    subtotalCents,
+    subtotalCents: subtotalCents - discountCents,
     percent: settings.service_fee_percent,
     fixedCents: settings.service_fee_fixed,
   });
@@ -109,18 +121,31 @@ export async function POST(req: Request) {
   const { data: createdOrder } = await db.from("orders").select("*").eq("id", orderId).single();
   const { data: orderItems } = await db.from("order_items").select("*").eq("order_id", orderId);
 
-  // O total cobrado no site é produtos + taxa de serviço; o frete é pago ao
-  // entregador. Garante isso mesmo se a função do banco for de uma versão
-  // antiga que somava o frete.
+  // O total cobrado no site é produtos + taxa de serviço − desconto do cupom;
+  // o frete é pago ao entregador. Garante isso mesmo se a função do banco for
+  // de uma versão antiga que somava o frete.
   let order = createdOrder;
-  if (order && order.total_cents !== order.subtotal_cents + order.service_fee_cents) {
-    const { data: fixed } = await db
-      .from("orders")
-      .update({ total_cents: order.subtotal_cents + order.service_fee_cents })
-      .eq("id", orderId)
-      .select("*")
-      .single();
-    order = fixed ?? { ...order, total_cents: order.subtotal_cents + order.service_fee_cents };
+  if (order) {
+    const expectedTotal = order.subtotal_cents + order.service_fee_cents - discountCents;
+    if (coupon || order.total_cents !== expectedTotal) {
+      const { data: fixed, error: fixError } = await db
+        .from("orders")
+        .update({
+          total_cents: expectedTotal,
+          ...(coupon ? { coupon_code: coupon.code, discount_cents: discountCents } : {}),
+        })
+        .eq("id", orderId)
+        .select("*")
+        .single();
+      if (fixError && coupon) {
+        // Ex.: a migração dos cupons ainda não foi rodada no banco.
+        await db.rpc("cancel_order", { p_order_id: orderId });
+        // eslint-disable-next-line no-console
+        console.error("[create-order] cupom:", fixError.message);
+        return NextResponse.json({ error: "Não foi possível aplicar o cupom agora. Tente sem ele." }, { status: 500 });
+      }
+      order = fixed ?? { ...order, total_cents: expectedTotal };
+    }
   }
 
   // Modo WhatsApp: sem empresa de pagamento. O cliente manda o pedido no

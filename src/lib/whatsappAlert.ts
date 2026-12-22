@@ -144,6 +144,9 @@ export function newOrderAlertText(order: Order, items: OrderItem[], opts: { manu
       : order.payment_provider === "infinitepay"
         ? `*Pagamento:* InfinitePay · ${order.payment_status === "approved" ? "aprovado" : "confirmado"} ✅`
         : "*Pagamento:* aprovado ✅",
+    (order.discount_cents ?? 0) > 0
+      ? `*Cupom:* ${order.coupon_code} (− ${centsToBRL(order.discount_cents ?? 0)})`
+      : null,
     `*${opts.manual ? "Total do pedido" : "Total pago no site"}:* ${centsToBRL(order.total_cents)}`,
     order.shipping_fee_cents > 0
       ? `*Frete a cobrar do cliente na entrega:* ${centsToBRL(order.shipping_fee_cents)}`

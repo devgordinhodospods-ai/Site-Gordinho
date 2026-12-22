@@ -218,6 +218,12 @@ function PedidoDetalheContent() {
             <span>Taxa de serviço</span>
             <span>{centsToBRL(order.service_fee_cents)}</span>
           </div>
+          {(order.discount_cents ?? 0) > 0 && (
+            <div className="flex justify-between text-green-700">
+              <span>Cupom {order.coupon_code}</span>
+              <span>− {centsToBRL(order.discount_cents ?? 0)}</span>
+            </div>
+          )}
           <div className="flex justify-between pt-1 text-base text-slate-900">
             <span>{order.status === "awaiting_payment" ? "Total a pagar" : "Total pago no site"}</span>
             <span className="text-brand">{centsToBRL(order.total_cents)}</span>

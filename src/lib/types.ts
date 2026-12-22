@@ -119,6 +119,9 @@ export type Order = {
   shipping_fee_cents: number;
   service_fee_cents: number;
   total_cents: number;
+  /** Cupom usado no pedido e o desconto dado (centavos). */
+  coupon_code?: string | null;
+  discount_cents?: number | null;
   payment_provider: string;
   payment_id: string | null;
   payment_status: string | null;

@@ -323,6 +323,12 @@ export function OrdersManager() {
                   </span>{" "}
                   <span className="font-display text-brand">{centsToBRL(order.total_cents)}</span>
                 </p>
+                {(order.discount_cents ?? 0) > 0 && (
+                  <p className="text-green-700">
+                    <span className="font-bold">Cupom {order.coupon_code}:</span> −{" "}
+                    {centsToBRL(order.discount_cents ?? 0)}
+                  </p>
+                )}
                 {order.shipping_fee_cents > 0 && (
                   <p className="text-amber-700">
                     <span className="font-bold">Frete a cobrar do cliente na entrega:</span>{" "}

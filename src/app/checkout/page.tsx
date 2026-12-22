@@ -15,6 +15,7 @@ import { getRecaptchaToken } from "@/lib/recaptcha";
 import { AddressFields, EMPTY_ADDRESS_VALUES, type AddressValues } from "@/components/account/AddressFields";
 import type { UserAddress } from "@/lib/types";
 import { FreightWhatsappButton } from "@/components/loja/FreightWhatsappButton";
+import { CouponInput, type AppliedCoupon } from "@/components/loja/CouponInput";
 
 const NEW_ADDRESS = "new";
 
@@ -48,6 +49,7 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [coupon, setCoupon] = useState<AppliedCoupon | null>(null);
   const [paymentMode, setPaymentMode] = useState<"pix" | "whatsapp" | "infinitepay">("pix");
 
   useEffect(() => {
@@ -99,9 +101,11 @@ export default function CheckoutPage() {
 
   const zipDigits = address.zip.replace(/\D/g, "");
 
-  const serviceFeeCents = Math.round((subtotal * serviceFee.percent) / 100) + serviceFee.fixed;
+  const discountCents = coupon ? Math.min(coupon.discountCents, subtotal) : 0;
+  // Taxa de serviço sobre os produtos já com o desconto (igual ao servidor).
+  const serviceFeeCents = Math.round(((subtotal - discountCents) * serviceFee.percent) / 100) + serviceFee.fixed;
   // O frete é pago direto ao entregador — não entra no total do site.
-  const total = subtotal + serviceFeeCents;
+  const total = subtotal - discountCents + serviceFeeCents;
 
   if (status === "loading" || (status === "authenticated" && !hydrated)) {
     return <LoaderPage label="Carregando checkout..." />;
@@ -156,6 +160,7 @@ export default function CheckoutPage() {
           })),
           address: { ...address, complement: address.complement || undefined },
           customerPhone: phone,
+          couponCode: coupon?.code,
           recaptchaToken: await getRecaptchaToken("checkout"),
         }),
       });
@@ -325,6 +330,12 @@ export default function CheckoutPage() {
               <span>Taxa de serviço</span>
               <span>{centsToBRL(serviceFeeCents)}</span>
             </div>
+            {discountCents > 0 && (
+              <div className="flex justify-between text-green-700">
+                <span>Cupom {coupon?.code}</span>
+                <span>− {centsToBRL(discountCents)}</span>
+              </div>
+            )}
             <div className="flex justify-between text-slate-600">
               <span>Frete (pago ao entregador)</span>
               <span className="text-slate-400">a combinar</span>
@@ -333,6 +344,10 @@ export default function CheckoutPage() {
               <span>Total a pagar agora</span>
               <span className="text-brand">{centsToBRL(total)}</span>
             </div>
+          </div>
+
+          <div className="mt-4">
+            <CouponInput subtotalCents={subtotal} applied={coupon} onChange={setCoupon} />
           </div>
 
           {error && <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}

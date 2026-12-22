@@ -177,6 +177,7 @@ function itemsTable(order: Order, items: OrderItem[]) {
   <table width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0;border-top:1px solid ${C.line};border-bottom:1px solid ${C.line};font-size:14px;">
     ${rows}
     <tr><td style="padding:7px 0;color:${C.muted};">Taxa de serviço</td><td style="padding:7px 0;text-align:right;color:${C.muted};">${centsToBRL(order.service_fee_cents)}</td></tr>
+    ${(order.discount_cents ?? 0) > 0 ? `<tr><td style="padding:7px 0;color:#4ade80;">Cupom ${escapeHtml(order.coupon_code ?? "")}</td><td style="padding:7px 0;text-align:right;color:#4ade80;">− ${centsToBRL(order.discount_cents ?? 0)}</td></tr>` : ""}
     <tr><td style="padding:9px 0;font-weight:800;color:${C.title};">Total</td><td style="padding:9px 0;text-align:right;font-weight:800;color:${C.neon};">${centsToBRL(order.total_cents)}</td></tr>
   </table>`;
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ExternalLink, LayoutDashboard, Package, Settings, ShoppingCart, Tags, Users } from "lucide-react";
+import { ExternalLink, LayoutDashboard, Package, Settings, ShoppingCart, Tags, TicketPercent, Users } from "lucide-react";
 
 const NAV = [
   { href: "/admin", label: "Monitoramento", icon: LayoutDashboard },
@@ -10,6 +10,7 @@ const NAV = [
   { href: "/admin/produtos", label: "Produtos", icon: Package },
   { href: "/admin/usuarios", label: "Usuários", icon: Users },
   { href: "/admin/categorias", label: "Categorias", icon: Tags },
+  { href: "/admin/cupons", label: "Cupons", icon: TicketPercent },
   { href: "/admin/configuracoes", label: "Configurações", icon: Settings },
 ];
 

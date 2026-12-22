@@ -16,6 +16,7 @@ import { locateCep, suggestFreightPricing } from "@/lib/geo";
 import { mercadoPagoDiagnostics } from "@/lib/mercadopago";
 import { syncOrderPayment } from "@/lib/paymentSync";
 import { listHeavyImages, optimizeImages } from "@/lib/imageOptimizer";
+import { couponStats, normalizeCouponCode } from "@/lib/coupons";
 import {
   customerConfirmationHeader,
   customerConfirmationText,
@@ -30,6 +31,7 @@ import {
 import type { OrderStatus } from "@/lib/types";
 
 const READ_ACTIONS = new Set([
+  "listCoupons",
   "listProducts",
   "listCategories",
   "listOrders",
@@ -912,6 +914,94 @@ export async function POST(req: Request) {
       }
 
       // ---------------- upload de imagens ----------------
+      // ---------------- cupons ----------------
+      case "listCoupons": {
+        const { data, error } = await db.from("coupons").select("*").order("created_at", { ascending: false });
+        if (error) {
+          if (/coupons/.test(error.message) && /(does not exist|schema cache)/i.test(error.message)) {
+            return NextResponse.json(
+              { error: "Os cupons ainda não foram ativados no banco: rode o arquivo supabase/migracao-cupons.sql no Supabase." },
+              { status: 400 }
+            );
+          }
+          throw error;
+        }
+        return NextResponse.json({ coupons: data ?? [], stats: await couponStats() });
+      }
+
+      case "saveCoupon": {
+        const f = body.coupon ?? {};
+        const code = normalizeCouponCode(String(f.code ?? ""));
+        if (!/^[A-Z0-9_-]{3,30}$/.test(code)) {
+          return NextResponse.json(
+            { error: "O código precisa ter de 3 a 30 letras, números, - ou _ (sem espaço)." },
+            { status: 400 }
+          );
+        }
+        const type = f.discount_type === "fixed" ? "fixed" : "percent";
+        const value = Math.round(Number(f.discount_value));
+        if (!Number.isFinite(value) || value <= 0 || (type === "percent" && value > 100)) {
+          return NextResponse.json(
+            { error: type === "percent" ? "A porcentagem vai de 1 a 100." : "Informe o valor do desconto." },
+            { status: 400 }
+          );
+        }
+        const maxUses = f.max_uses == null || f.max_uses === "" ? null : Math.round(Number(f.max_uses));
+        if (maxUses != null && (!Number.isFinite(maxUses) || maxUses <= 0)) {
+          return NextResponse.json({ error: "O limite de usos precisa ser maior que zero (ou vazio)." }, { status: 400 });
+        }
+        const row = {
+          code,
+          description: String(f.description ?? "").trim() || null,
+          discount_type: type,
+          discount_value: value,
+          min_subtotal_cents: Math.max(0, Math.round(Number(f.min_subtotal_cents) || 0)),
+          max_uses: maxUses,
+          once_per_customer: f.once_per_customer !== false,
+          expires_at: f.expires_at ? new Date(f.expires_at).toISOString() : null,
+          active: f.active !== false,
+        };
+        const query = f.id
+          ? db.from("coupons").update(row).eq("id", f.id).select("*").single()
+          : db.from("coupons").insert(row).select("*").single();
+        const { data, error } = await query;
+        if (error) {
+          if (error.code === "23505") {
+            return NextResponse.json({ error: `Já existe um cupom com o código ${code}.` }, { status: 400 });
+          }
+          throw error;
+        }
+        return NextResponse.json({ coupon: data });
+      }
+
+      case "setCouponActive": {
+        const { data, error } = await db
+          .from("coupons")
+          .update({ active: Boolean(body.active) })
+          .eq("id", body.id)
+          .select("*")
+          .single();
+        if (error) throw error;
+        return NextResponse.json({ coupon: data });
+      }
+
+      case "deleteCoupon": {
+        // Cupom já usado fica guardado (o pedido aponta pro código): só pausa.
+        const { data: coupon } = await db.from("coupons").select("code").eq("id", body.id).maybeSingle();
+        if (!coupon) return NextResponse.json({ error: "Cupom não encontrado." }, { status: 404 });
+        const { count } = await db
+          .from("orders")
+          .select("id", { count: "exact", head: true })
+          .eq("coupon_code", coupon.code);
+        if (count) {
+          await db.from("coupons").update({ active: false }).eq("id", body.id);
+          return NextResponse.json({ deactivated: true });
+        }
+        const { error } = await db.from("coupons").delete().eq("id", body.id);
+        if (error) throw error;
+        return NextResponse.json({ deleted: true });
+      }
+
       case "listHeavyImages": {
         const images = await listHeavyImages();
         return NextResponse.json({ images });

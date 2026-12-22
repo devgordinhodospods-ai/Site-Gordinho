@@ -33,6 +33,7 @@ function orderMessage(order: Order & { order_items: OrderItem[] }) {
     "",
     `Subtotal: ${centsToBRL(order.subtotal_cents)}`,
     order.service_fee_cents > 0 ? `Taxa de serviço: ${centsToBRL(order.service_fee_cents)}` : "",
+    (order.discount_cents ?? 0) > 0 ? `Cupom ${order.coupon_code}: − ${centsToBRL(order.discount_cents ?? 0)}` : "",
     `*Total a pagar: ${centsToBRL(order.total_cents)}*`,
     order.shipping_fee_cents > 0 ? `Frete estimado (pago ao entregador): ${centsToBRL(order.shipping_fee_cents)}` : "",
     "",
